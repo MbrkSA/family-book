@@ -1,0 +1,7 @@
+id,full_name,preferred_name,gender,birth_date,is_zubairiyya,is_living,location,email,phone,profile_photo
+1,Liman Zubair,Zubair,male,1950-01-01,1,0,Kano,,0800000000,uploads/photos/1.jpg
+2,Ahmad Zubair,Ahmad,male,1970-01-01,1,0,Kano,,0800000001,uploads/photos/2.jpg
+3,Hauwa Zubair,Hauwa,female,1975-02-01,1,1,Kano,,0800000002,uploads/photos/3.jpg
+4,Bello Zubair,Bello,male,1978-02-01,1,0,Kano,,0800000007,uploads/photos/4.jpg
+5,Child Of Ahmad,Child,male,2000-01-01,1,1,Kano,,0800000003,uploads/photos/5.jpg
+6,Child2 Of Ahmad,Child,male,2000-01-01,1,1,Kano,,080000004,uploads/photos/6.jpg
