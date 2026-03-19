@@ -33,7 +33,24 @@ CREATE TABLE IF NOT EXISTS relationships (
   FOREIGN KEY (related_person_id) REFERENCES persons(id)
 );
 
+-- Users linked to Persons (one-to-one)
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  person_id INTEGER NOT NULL UNIQUE,
+  email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'invited', -- invited | active | deactivated
+  invited_at TEXT,
+  activated_at TEXT,
+  deactivated_at TEXT,
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now')),
+  FOREIGN KEY (person_id) REFERENCES persons(id) ON DELETE CASCADE
+);
+
 -- OPTIONAL INDEXES (faster lookups)
+CREATE INDEX IF NOT EXISTS idx_users_person_id ON users(person_id);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
 CREATE INDEX IF NOT EXISTS idx_relationships_person ON relationships(person_id);
 CREATE INDEX IF NOT EXISTS idx_relationships_related ON relationships(related_person_id);
 CREATE INDEX IF NOT EXISTS idx_relationships_type ON relationships(relationship_type);

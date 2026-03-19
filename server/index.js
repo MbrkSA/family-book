@@ -1,3 +1,4 @@
+// ... your imports remain the same
 import express from 'express';
 import cors from 'cors';
 import db from '../db/database.js';
@@ -7,6 +8,7 @@ import { parse } from "csv-parse";
 import path from "path";
 import { fileURLToPath } from "url";
 import photosRoutes from "./routes/photos.js";
+import usersRoutes from "./routes/users.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,7 +28,7 @@ app.use("/uploads", express.static(UPLOAD_ROOT));
 app.use(cors());
 app.use(express.json());
 
-// Routes
+app.use(usersRoutes);
 app.use(photosRoutes);
 
 /* -------------------------
@@ -47,7 +49,10 @@ app.post('/persons', (req, res) => {
     birth_date,
     is_zubairiyya,
     occupation,
-    location
+    location,
+    phone,
+    email,
+    is_living,
   } = req.body;
 
   const sql = `
@@ -57,10 +62,13 @@ app.post('/persons', (req, res) => {
       gender,
       birth_date,
       is_zubairiyya,
+      is_living,
       occupation,
-      location
+      location,
+      phone,
+      email
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   db.run(
@@ -71,22 +79,23 @@ app.post('/persons', (req, res) => {
       gender,
       birth_date,
       is_zubairiyya ? 1 : 0,
+      is_living ? 1 : 0,
       occupation,
-      location
+      location,
+      phone,
+      email,
     ],
     function (err) {
-      if (err) {
-        return res.status(500).json({ error: err.message });
-      }
-
-      res.json({
-        message: 'Person created',
-        person_id: this.lastID
-      });
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ message: 'Person created', person_id: this.lastID });
     }
   );
 });
 
+/* -------------------------
+   RELATIONSHIP ROUTES
+   (keep your existing smart relationship code here)
+-------------------------- */
 /* -------------------------
    ADD RELATIONSHIP
 -------------------------- 
@@ -298,12 +307,98 @@ app.get('/persons/:id/relationships', (req, res) => {
 /* -------------------------
    GET ALL PERSONS
 -------------------------- */
-app.get('/persons', (req, res) => {
-  db.all(`SELECT * FROM persons`, [], (err, rows) => {
-    if (err) {
-      return res.status(500).json({ error: err.message });
+app.get("/persons", (req, res) => {
+  db.all(
+    `
+    SELECT
+      p.*,
+      u.status AS user_status
+    FROM persons p
+    LEFT JOIN users u ON u.person_id = p.id
+    ORDER BY p.id ASC
+    `,
+    [],
+    (err, rows) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(rows);
     }
-    res.json(rows);
+  );
+});
+
+/* -------------------------
+   ADMIN UPDATE PERSON
+   ✅ COALESCE protects photo if not provided
+-------------------------- */
+app.put("/persons/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const {
+    profile_photo, // optional
+    full_name,
+    preferred_name,
+    gender,
+    birth_date,
+    is_zubairiyya,
+    is_living,
+    occupation,
+    location,
+    phone,
+    email,
+  } = req.body;
+
+  const sql = `
+    UPDATE persons
+    SET 
+        profile_photo = COALESCE(?, profile_photo),
+        full_name = ?,
+        preferred_name = ?,
+        gender = ?,
+        birth_date = ?,
+        is_zubairiyya = ?,
+        is_living = ?,
+        occupation = ?,
+        location = ?,
+        phone = ?,
+        email = ?,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `;
+
+  db.run(
+    sql,
+    [
+      profile_photo ?? null,
+      full_name,
+      preferred_name,
+      gender,
+      birth_date,
+      is_zubairiyya ? 1 : 0,
+      is_living ? 1 : 0,
+      occupation,
+      location,
+      phone,
+      email,
+      id,
+    ],
+    function (err) {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ message: "Person updated", changes: this.changes });
+    }
+  );
+});
+
+/* -------------------------
+   ADMIN delete endpoint (safe)
+-------------------------- */
+app.delete('/persons/:id', (req, res) => {
+  const id = Number(req.params.id);
+
+  db.run(`DELETE FROM relationships WHERE person_id = ? OR related_person_id = ?`, [id, id], function(err) {
+    if (err) return res.status(500).json({ error: err.message });
+
+    db.run(`DELETE FROM persons WHERE id = ?`, [id], function(err2) {
+      if (err2) return res.status(500).json({ error: err2.message });
+      res.json({ message: 'Person deleted', person_id: id });
+    });
   });
 });
 
